@@ -397,59 +397,59 @@ static int multiuser_groups_test(FAR struct mu_ctx_s *ctx)
    * NGROUPS_MAX.  Temporarily replace the group file for this check.
    */
 
-    {
-      char bak[128];
-      FILE *fp;
-      int i;
-      int need;
-      gid_t gbuf[NGROUPS_MAX];
-      int ng;
-      int saved_errno;
+  {
+    char bak[128];
+    FILE *fp;
+    int i;
+    int need;
+    gid_t gbuf[NGROUPS_MAX];
+    int ng;
+    int saved_errno;
 
-      snprintf(bak, sizeof(bak), "%s.bak", CONFIG_LIBC_GROUP_FILEPATH);
-      unlink(bak);
-      rename(CONFIG_LIBC_GROUP_FILEPATH, bak);
+    snprintf(bak, sizeof(bak), "%s.bak", CONFIG_LIBC_GROUP_FILEPATH);
+    unlink(bak);
+    rename(CONFIG_LIBC_GROUP_FILEPATH, bak);
 
-      fp = fopen(CONFIG_LIBC_GROUP_FILEPATH, "w");
-      if (fp == NULL)
-        {
-          mu_fail(ctx, "fopen(%s) for overflow test",
-                  CONFIG_LIBC_GROUP_FILEPATH);
-          rename(bak, CONFIG_LIBC_GROUP_FILEPATH);
-          return ctx->failures;
-        }
+    fp = fopen(CONFIG_LIBC_GROUP_FILEPATH, "w");
+    if (fp == NULL)
+      {
+        mu_fail(ctx, "fopen(%s) for overflow test",
+                CONFIG_LIBC_GROUP_FILEPATH);
+        rename(bak, CONFIG_LIBC_GROUP_FILEPATH);
+        return ctx->failures;
+      }
 
-      /* Primary MU_GID1 plus NGROUPS_MAX distinct supplementary gids. */
+    /* Primary MU_GID1 plus NGROUPS_MAX distinct supplementary gids. */
 
-      for (i = 0; i < NGROUPS_MAX; i++)
-        {
-          fprintf(fp, "g%d:*:%d:mu_overflow\n", i, (int)(MU_GID2 + i));
-        }
+    for (i = 0; i < NGROUPS_MAX; i++)
+      {
+        fprintf(fp, "g%d:*:%d:mu_overflow\n", i, (int)(MU_GID2 + i));
+      }
 
-      fclose(fp);
+    fclose(fp);
 
-      ng = NGROUPS_MAX;
-      need = getgrouplist("mu_overflow", MU_GID1, gbuf, &ng);
-      mu_check_eq(ctx, "getgrouplist overflow returns -1", need, -1);
-      mu_check_eq(ctx, "getgrouplist reports required size", ng,
-                  NGROUPS_MAX + 1);
+    ng = NGROUPS_MAX;
+    need = getgrouplist("mu_overflow", MU_GID1, gbuf, &ng);
+    mu_check_eq(ctx, "getgrouplist overflow returns -1", need, -1);
+    mu_check_eq(ctx, "getgrouplist reports required size", ng,
+                NGROUPS_MAX + 1);
 
-      saved_errno = 0;
-      ret = initgroups("mu_overflow", MU_GID1);
-      if (ret == 0)
-        {
-          mu_fail(ctx, "initgroups should fail when groups > NGROUPS_MAX");
-        }
-      else
-        {
-          saved_errno = errno;
-          mu_pass("initgroups fails when groups > NGROUPS_MAX (errno=%d)",
-                  saved_errno);
-        }
+    saved_errno = 0;
+    ret = initgroups("mu_overflow", MU_GID1);
+    if (ret == 0)
+      {
+        mu_fail(ctx, "initgroups should fail when groups > NGROUPS_MAX");
+      }
+    else
+      {
+        saved_errno = errno;
+        mu_pass("initgroups fails when groups > NGROUPS_MAX (errno=%d)",
+                saved_errno);
+      }
 
-      unlink(CONFIG_LIBC_GROUP_FILEPATH);
-      rename(bak, CONFIG_LIBC_GROUP_FILEPATH);
-    }
+    unlink(CONFIG_LIBC_GROUP_FILEPATH);
+    rename(bak, CONFIG_LIBC_GROUP_FILEPATH);
+  }
 #endif /* CONFIG_LIBC_GROUP_FILE */
 
   return ctx->failures;
